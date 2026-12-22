@@ -357,11 +357,11 @@ void loop() {
         // Starter motor crank dip
         battery_volt = 11.20;
       } else {
-        // Engine running: idle ~13.45V, climbs dynamically to ~14.35V as RPM peaks
-        float rpm_fraction = (float)(vehicle_rpm - 700) / 4500.0f;
+        // Engine running: idle ~13.30V, climbs dynamically to ~14.55V as RPM peaks
+        float rpm_fraction = (float)(vehicle_rpm - 1000) / 3000.0f;
         if (rpm_fraction < 0.0f) rpm_fraction = 0.0f;
         if (rpm_fraction > 1.0f) rpm_fraction = 1.0f;
-        battery_volt = 13.45f + (rpm_fraction * 0.90f);
+        battery_volt = 13.30f + (rpm_fraction * 1.25f);
       }
     }
   } else {

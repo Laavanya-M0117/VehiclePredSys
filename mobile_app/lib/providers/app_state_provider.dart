@@ -254,6 +254,7 @@ class AppStateProvider with ChangeNotifier {
       // Always start on BLE pairing & authentication screen on fresh session
       _isAuthenticated = false;
       _isConnected = false;
+      await prefs.setBool('is_authenticated', false);
       _startLiveTelemetry();
       notifyListeners();
     } catch (e) {
@@ -346,6 +347,7 @@ class AppStateProvider with ChangeNotifier {
     if (res.success) {
       _isAuthenticated = true;
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_authenticated', true);
       if (emailOrPhone.contains('@')) {
         _userEmail = emailOrPhone;
         final savedEmail = prefs.getString('user_email');
@@ -378,6 +380,7 @@ class AppStateProvider with ChangeNotifier {
     }
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_authenticated', true);
       final savedPhone = prefs.getString('user_phone');
       if (savedPhone == phone) {
         _userEmail = prefs.getString('user_email') ?? '';
@@ -397,6 +400,10 @@ class AppStateProvider with ChangeNotifier {
     if (res.success) {
       _isAuthenticated = true;
       _userEmail = email;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('is_authenticated', true);
+      } catch (_) {}
       if (displayName != null && displayName.isNotEmpty) _displayName = displayName;
       if (phone != null && phone.isNotEmpty) _phoneNumber = phone;
       await _saveProfileToPrefs();
@@ -650,9 +657,10 @@ class AppStateProvider with ChangeNotifier {
           demoRpm -= 60.0;
           if (demoRpm <= 1080.0) accelerating = true;
         }
-        final demoSpeed = demoRpm > 1500 ? (demoRpm - 1500) / 45.0 : 0.0;
+        // Stationary idle rev test: speed stays 0.0 (never derived from RPM);
+        // BAT:0.0 lets the RPM-correlated stator charging curve drive dynamic voltage (13.30-14.55V).
         parseIncomingBluetoothPacket(
-          'RPM:${demoRpm.toStringAsFixed(0)};SPD:${demoSpeed.toStringAsFixed(1)};TPS:6.2;MAP:42.0;IAT:32.0;EOT:88.5;O2:0.48;STFT:+1.2;LTFT:+0.8;BAT:14.15;GEAR:${demoSpeed > 10 ? "2" : "N"};CLUTCH:0;SIDE_STAND:0;F_WHEEL:${demoSpeed.toStringAsFixed(1)};R_WHEEL:${demoSpeed.toStringAsFixed(1)};DTC:NO FAULT'
+          'RPM:${demoRpm.toStringAsFixed(0)};SPD:0.0;TPS:6.2;MAP:42.0;IAT:32.0;EOT:88.5;O2:0.48;STFT:+1.2;LTFT:+0.8;BAT:0.0;GEAR:N;CLUTCH:0;SIDE_STAND:0;F_WHEEL:0.0;R_WHEEL:0.0;DTC:NO FAULT'
         );
       });
       return;
@@ -660,6 +668,7 @@ class AppStateProvider with ChangeNotifier {
 
     // REAL HARDWARE: 100% AUTOMATIC LIVE TELEMETRY STREAM & WATCHDOG
     debugPrint('[Telemetry] Starting continuous automatic live cloud hardware poller (300ms cadence)...');
+    bool isPolling = false;
     _telemetryTimer = Timer.periodic(const Duration(milliseconds: 300), (t) async {
       final now = DateTime.now();
 
@@ -686,10 +695,12 @@ class AppStateProvider with ChangeNotifier {
         }
       }
 
-      // AUTOMATIC LIVE PACKET FETCH FROM RELAY:
+      // AUTOMATIC LIVE PACKET FETCH FROM RELAY (guarded against overlapping requests):
+      if (isPolling) return;
+      isPolling = true;
       try {
         final uri = Uri.parse('${ApiService.baseUrl}/api/telemetry/live');
-        final res = await http.get(uri).timeout(const Duration(milliseconds: 280));
+        final res = await http.get(uri).timeout(const Duration(milliseconds: 1500));
         if (res.statusCode == 200) {
           final data = jsonDecode(res.body);
           // Phone GPS (position + ground speed) - independent of OBD packet freshness
@@ -729,6 +740,8 @@ class AppStateProvider with ChangeNotifier {
         }
       } catch (_) {
         // Tolerant to momentary network jitter
+      } finally {
+        isPolling = false;
       }
     });
   }
@@ -1097,7 +1110,7 @@ class AppStateProvider with ChangeNotifier {
               injectDemoFault('P0562', 'System Low Battery Voltage Condition', 'HIGH');
               _batteryVoltage = 11.2;
             } else {
-              _batteryVoltage = 14.1;
+              _batteryVoltage = 0.0; // Let RPM-correlated stator charging curve compute dynamic voltage
             }
 
             // Estimate Physics Proxies for Full 19-Parameter ML Pipeline
@@ -1155,7 +1168,7 @@ class AppStateProvider with ChangeNotifier {
       // Battery voltage: dynamically correlate charging voltage with crankshaft RPM if ECU returns 0.0 or unsupported
       if (_batteryVoltage <= 0.0) {
         if (_rpm >= 400.0) {
-          _batteryVoltage = double.parse((13.45 + ((_rpm - 800.0) / 4500.0).clamp(0.0, 1.0) * 0.90).toStringAsFixed(2));
+          _batteryVoltage = double.parse((13.30 + ((_rpm - 1000.0) / 3000.0).clamp(0.0, 1.0) * 1.25).toStringAsFixed(2));
         } else if (_rpm > 0.0) {
           _batteryVoltage = 11.20; // Cranking load dip
         } else {

@@ -62,7 +62,7 @@ def clean_and_validate_reading(reading_dict):
         if val is None or not isinstance(val, (int, float)) or np.isnan(val):
             if key == 'voltage':
                 if current_rpm >= 400.0:
-                    cleaned[key] = round(13.45 + min(0.90, max(0.0, (current_rpm - 800.0) / 4500.0) * 0.90), 2)
+                    cleaned[key] = round(13.30 + min(1.25, max(0.0, (current_rpm - 1000.0) / 3000.0) * 1.25), 2)
                 elif current_rpm > 0.0:
                     cleaned[key] = 11.20
                 else:
@@ -74,7 +74,7 @@ def clean_and_validate_reading(reading_dict):
             # If voltage is reported as <= 0.0 (ECU PID 0x42 unsupported), synthesize physical motorcycle voltage
             if key == 'voltage' and val <= 0.0:
                 if current_rpm >= 400.0:
-                    cleaned[key] = round(13.45 + min(0.90, max(0.0, (current_rpm - 800.0) / 4500.0) * 0.90), 2)
+                    cleaned[key] = round(13.30 + min(1.25, max(0.0, (current_rpm - 1000.0) / 3000.0) * 1.25), 2)
                 elif current_rpm > 0.0:
                     cleaned[key] = 11.20
                 else:

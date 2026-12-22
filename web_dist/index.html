@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <base href="$FLUTTER_BASE_HREF">
+  <base href="/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
@@ -131,6 +131,10 @@
 
       // Automatically hide the Web Bluetooth button when authenticated on the main dashboard,
       // and display it only on the initial Bluetooth pairing / connection screen
+      if (localStorage.getItem('flutter.is_authenticated') !== 'true') {
+        panel.classList.add('open');
+        positionPanel();
+      }
       setInterval(function () {
         var isAuth = false;
         try {
@@ -138,9 +142,11 @@
         } catch (e) {}
         if (isAuth) {
           fab.style.display = 'none';
+          panel.classList.remove('open');
           panel.style.display = 'none';
         } else {
           fab.style.display = 'flex';
+          panel.style.display = '';
         }
       }, 400);
 
@@ -224,12 +230,17 @@
         var kmh = null;
         if (c.speed !== null && c.speed !== undefined && !isNaN(c.speed) && c.speed >= 0) {
           kmh = c.speed * 3.6;                                     // Doppler speed from the GPS chip
-        } else if (vetriLastFix && t - vetriLastFix.t >= 700 && (c.accuracy || 99) <= 40) {
-          kmh = vetriHaversineM(vetriLastFix, cur) / ((t - vetriLastFix.t) / 1000) * 3.6;  // distance / time
+        } else if (vetriLastFix && t - vetriLastFix.t >= 1000 && (c.accuracy || 99) <= 18) {
+          var dist = vetriHaversineM(vetriLastFix, cur);
+          if (dist > Math.max(8, (c.accuracy || 10) * 0.8)) {
+            kmh = dist / ((t - vetriLastFix.t) / 1000) * 3.6;      // real movement beyond GPS jitter
+          } else {
+            kmh = 0;
+          }
         }
-        if (kmh === null) kmh = window.vetriGpsSpeed || 0;
-        if ((c.accuracy || 0) > 60) kmh = window.vetriGpsSpeed || 0;  // poor fix: keep last value
-        window.vetriGpsSpeed = kmh < 3 ? 0 : Math.round(kmh * 10) / 10;   // <3 km/h = GPS drift at standstill
+        if (kmh === null) kmh = 0;
+        if ((c.accuracy || 0) > 45) kmh = 0;                       // poor indoor fix: never invent speed
+        window.vetriGpsSpeed = kmh < 4 ? 0 : Math.round(kmh * 10) / 10;   // <4 km/h = GPS drift at standstill
         vetriLastFix = cur;
         window.vetriUserLat = c.latitude;
         window.vetriUserLng = c.longitude;
@@ -326,6 +337,9 @@
         btn.innerText = "Connected";
         btn.style.background = "#2D3436";
         btn.disabled = true;
+        // Collapse the pairing panel so it never covers the login/registration form
+        var p = document.getElementById('vetri-panel');
+        if (p) p.classList.remove('open');
       } catch (err) {
         console.error("BLE Connect Error:", err);
         text.innerText = "Pairing Cancelled";

@@ -39,7 +39,7 @@ class DiagnosticsScreen extends StatelessWidget {
     final List<FlSpot> voltSpots = [];
     for (int i = 0; i < provider.voltageHistory.length; i++) {
       final v = provider.voltageHistory[i];
-      voltSpots.add(v > 0 ? FlSpot(i.toDouble(), v.clamp(9.0, 16.0)) : FlSpot.nullSpot);
+      voltSpots.add(v > 0 ? FlSpot(i.toDouble(), v.clamp(11.5, 15.0)) : FlSpot.nullSpot);
     }
     if (voltSpots.length < 2) voltSpots.addAll([FlSpot.nullSpot, FlSpot.nullSpot]);
     final bool hasVolt = provider.hasLiveVoltage;
@@ -169,14 +169,14 @@ class DiagnosticsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Live Battery Voltage Line Chart (real ECU / sensor readings only)
+              // Live Battery Voltage Line Chart (zoomed 11.5 - 15.0 V so charging curves are clearly visible)
               _buildChartCard(
                 context,
-                title: 'Real-Time Battery Voltage Stream (9 - 16 V)',
+                title: 'Real-Time Battery Voltage Stream (11.5 - 15.0 V)',
                 color: const Color(0xFFFDCB6E),
                 spots: voltSpots,
-                minY: 9,
-                maxY: 16,
+                minY: 11.5,
+                maxY: 15.0,
                 unit: 'V',
                 emptyNote: hasVolt ? null : 'No battery voltage received from the ECU yet',
               ),

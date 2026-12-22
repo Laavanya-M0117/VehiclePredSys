@@ -344,21 +344,23 @@ class _BlePairingScreenState extends State<BlePairingScreen> {
                       ),
                     ],
                   ),
-                  if (_isScanning)
-                    const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6C5CE7)),
+                  if (!kIsWeb) ...[
+                    if (_isScanning)
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6C5CE7)),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, color: Color(0xFF6C5CE7)),
+                        onPressed: _fetchBondedAndScan,
+                        tooltip: 'Rescan Devices',
                       ),
-                    )
-                  else
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, color: Color(0xFF6C5CE7)),
-                      onPressed: _fetchBondedAndScan,
-                      tooltip: 'Rescan Devices',
-                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 16),
@@ -419,6 +421,58 @@ class _BlePairingScreenState extends State<BlePairingScreen> {
                 const SizedBox(height: 16),
               ],
 
+              if (kIsWeb) ...[
+                Expanded(
+                  child: Center(
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF161922),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF00B894).withValues(alpha: 0.4)),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00B894).withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.bluetooth_searching_rounded,
+                              color: Color(0xFF00B894),
+                              size: 40,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Connect to ESP32-VETRI-OBD',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Use the Bluetooth button below to pair your bike’s ESP32 module. Once paired, your device registration will be verified automatically.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF8E92A4),
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ] else ...[
               // Scanning Status Header Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -441,7 +495,7 @@ class _BlePairingScreenState extends State<BlePairingScreen> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          '${_discoveredDevices.length + 1}',
+                          '${_discoveredDevices.length}',
                           style: const TextStyle(
                               color: Color(0xFF6C5CE7),
                               fontSize: 10,
@@ -593,6 +647,7 @@ class _BlePairingScreenState extends State<BlePairingScreen> {
                   ],
                 ),
               ),
+              ],
             ],
           ),
         ),

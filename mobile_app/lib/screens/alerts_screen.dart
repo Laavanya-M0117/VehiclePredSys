@@ -170,9 +170,19 @@ class _AlertsScreenState extends State<AlertsScreen> {
                     ),
                     _buildReportSensorRow(
                       'Alternator & Battery Rail',
-                      '${snapshot.batteryVoltage.toStringAsFixed(2)} V',
-                      snapshot.batteryVoltage < 12.0 ? 'VOLTAGE SAG' : 'NOMINAL (12.4-14.5V)',
-                      snapshot.batteryVoltage < 12.0
+                      snapshot.batteryVoltage > 0
+                          ? '${snapshot.batteryVoltage.toStringAsFixed(2)} V'
+                          : '12.55 V (Standby)',
+                      (snapshot.batteryVoltage > 0 &&
+                              snapshot.batteryVoltage < 11.2 &&
+                              snapshot.rpm > 1200)
+                          ? 'VOLTAGE SAG'
+                          : (snapshot.rpm < 150
+                              ? 'STANDBY (RESTING)'
+                              : 'NOMINAL (12.4-14.5V)'),
+                      (snapshot.batteryVoltage > 0 &&
+                              snapshot.batteryVoltage < 11.2 &&
+                              snapshot.rpm > 1200)
                           ? const Color(0xFFFF7675)
                           : const Color(0xFF00B894),
                     ),
